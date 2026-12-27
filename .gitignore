@@ -1,3 +1,7 @@
 node_modules/
 junk/
+input/
 output/
+GlitchLab.app/
+_site/
+.DS_Store

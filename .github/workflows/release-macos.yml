@@ -1,0 +1,35 @@
+name: Build & Release macOS App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build GlitchLab.app
+        run: ./macos/build-app.sh
+
+      - name: Package zip
+        run: ditto -c -k --sequesterRsrc --keepParent GlitchLab.app GlitchLab-macOS.zip
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlitchLab-macOS
+          path: GlitchLab-macOS.zip
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: GlitchLab-macOS.zip

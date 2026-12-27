@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>CHANNEL SHIFTER // DITHERPUNK STUDIO</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Ditherpunk Instrument Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">CHANNEL SHIFTER</span>
+      </div>
+
+      <div class="toolbar-group toolbar-source">
+        <input id="fileInput" type="file" accept="image/*" hidden />
+        <button id="btnUpload" type="button" class="btn">LOAD</button>
+        <button id="btnPaste" type="button" class="btn desktop-tool" title="Paste image from clipboard (⌘V)">PASTE</button>
+        <button id="btnAutoMode" type="button" class="btn" aria-pressed="false" title="Toggle Auto Drift animation mode (A)">AUTO</button>
+      </div>
+
+      <div class="toolbar-group toolbar-center desktop-tool" role="group" aria-label="Randomization controls">
+        <button id="btnRollSeed" type="button" class="btn" title="Re-roll seed only — keeps params (R)">SEED</button>
+        <button id="btnRollParams" type="button" class="btn" title="Randomize params only — keeps seed (P)">PARAMS</button>
+        <button id="btnRollBoth" type="button" class="btn btn-ink" title="Randomize params + seed (B)">BOTH</button>
+      </div>
+
+      <div class="toolbar-group toolbar-right">
+        <button id="btnTheme" type="button" class="btn" aria-pressed="false" title="Switch 1-Bit Paper / 1-Bit CRT (follows system by default)">CRT</button>
+        <button id="btnCopyImg" type="button" class="btn desktop-tool" disabled title="Copy full-resolution PNG to clipboard">COPY</button>
+        <button id="btnDownloadJpg" type="button" class="btn desktop-tool" disabled title="Export full-resolution JPEG">JPG</button>
+        <button id="btnDownloadPng" type="button" class="btn btn-ink" disabled title="Export full-resolution PNG">PNG</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace" id="workspace">
+      <!-- Dithered Proofing Bay (Pinned on Phone) -->
+      <main class="viewport" id="viewport">
+        <div class="canvas-stage" id="canvasStage">
+          <div class="proof-window">
+            <div class="proof-titlebar">
+              <span class="proof-stripes" aria-hidden="true"></span>
+              <span class="proof-label" id="hudPipeline">RGB » CMYK [-K] » RGB</span>
+              <span class="proof-stripes" aria-hidden="true"></span>
+            </div>
+
+            <div class="canvas-well">
+              <!-- Empty State Prompt (shown until an image is loaded) -->
+              <button id="emptyDropBtn" type="button" class="empty-drop-btn">
+                <span class="empty-icon" aria-hidden="true">⊕</span>
+                <span class="empty-title">LOAD OR DROP AN IMAGE</span>
+                <span class="empty-sub">CLICK TO BROWSE · DRAG &amp; DROP · PASTE (⌘V)</span>
+                <span class="empty-privacy">PROCESSED LOCALLY IN YOUR BROWSER — NOTHING IS EVER SENT TO A SERVER OR THE CLOUD.</span>
+              </button>
+
+              <div class="canvas-frame" id="canvasFrame" hidden>
+                <canvas id="outputCanvas" aria-label="Processed Channel Shifter full-image preview"></canvas>
+              </div>
+            </div>
+
+            <div class="proof-statusbar">
+              <span id="hudFile" class="status-cell status-file">NO IMAGE</span>
+              <span id="hudDims" class="status-cell">—</span>
+              <span id="hudTime" class="status-cell status-strong">READY</span>
+              <div class="zoom-controls">
+                <button id="btnExpandPreview" type="button" class="mini-btn mobile-only" aria-pressed="false" title="Expand or shrink preview">MAX</button>
+                <button id="btnZoomOut" type="button" class="mini-btn" aria-label="Zoom out">-</button>
+                <button id="btnZoomReset" type="button" class="mini-btn" title="Reset zoom">FIT</button>
+                <button id="btnZoomIn" type="button" class="mini-btn" aria-label="Zoom in">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Overlay -->
+        <div id="dropOverlay" class="drop-overlay" hidden>
+          <div class="drop-card">
+            <p class="drop-title">▓▓ DROP IMAGE FILE HERE ▓▓</p>
+            <p class="drop-sub">PROCESSED LOCALLY IN YOUR BROWSER — NOTHING IS EVER SENT TO A SERVER OR THE CLOUD.</p>
+          </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+        <!-- Auto Drift Floating Bar (visible when AUTO mode is active) -->
+        <div id="driftBar" class="drift-bar" role="toolbar" aria-label="Auto Drift controls" hidden>
+          <div class="drift-group">
+            <button id="driftPrev" type="button" class="btn btn-xs" aria-label="Previous card" disabled title="Previous (←)">◀</button>
+            <button id="driftPlayPause" type="button" class="btn btn-xs btn-ink" aria-label="Pause drift" title="Play / Pause (Space)">PAUSE</button>
+            <button id="driftNext" type="button" class="btn btn-xs" aria-label="Next card" title="Next shift (→)">▶</button>
+          </div>
+          <span class="drift-sep" aria-hidden="true"></span>
+          <div class="drift-group">
+            <button id="driftLockSeed" type="button" class="btn btn-xs" aria-pressed="true" title="Seed shifts next — click to lock">SEED</button>
+            <button id="driftLockParams" type="button" class="btn btn-xs" aria-pressed="true" title="Params shift next — click to lock">PARAMS</button>
+          </div>
+          <span class="drift-sep" aria-hidden="true"></span>
+          <div class="drift-group drift-sliders">
+            <label class="drift-slider-label">
+              <span>HOLD</span>
+              <input id="driftHold" type="range" min="0" max="2" step="0.1" value="1" />
+              <output id="driftHoldOut">1.0s</output>
+            </label>
+            <label class="drift-slider-label">
+              <span>FADE</span>
+              <input id="driftFade" type="range" min="0" max="2" step="0.1" value="1" />
+              <output id="driftFadeOut">1.0s</output>
+            </label>
+          </div>
+          <span class="drift-sep" aria-hidden="true"></span>
+          <span id="driftCounter" class="drift-counter">1/1</span>
+          <button id="driftFitFill" type="button" class="btn btn-xs" aria-pressed="false" title="Toggle Fit / Fill framing">FIT</button>
+          <button id="driftFullscreen" type="button" class="btn btn-xs" aria-pressed="false" title="Fullscreen (F)">FULL</button>
+        </div>
+
+        <div id="driftFsCorner" class="drift-fs-corner" hidden>
+          <button id="driftToggleControls" type="button" class="btn btn-xs" title="Show/hide controls (H)">HIDE</button>
+          <button id="driftExitFullscreen" type="button" class="btn btn-xs" title="Exit fullscreen (Esc / F)">EXIT</button>
+        </div>
+      </main>
+
+      <!-- Mobile Thumb-Reach Action Bar (visible <= 940px) -->
+      <nav class="mobile-dock" aria-label="Quick actions">
+        <button id="mRollSeed" type="button" class="btn">SEED</button>
+        <button id="mRollParams" type="button" class="btn">PARAMS</button>
+        <button id="mRollBoth" type="button" class="btn btn-ink">BOTH</button>
+        <button id="mToggleInspector" type="button" class="btn" aria-expanded="false" aria-controls="inspectorPanel">+ MORE</button>
+      </nav>
+
+      <!-- Right / Bottom Ditherpunk Control Console -->
+      <aside class="inspector" id="inspectorPanel" aria-label="Channel Shifter controls">
+        <div class="inspector-scroll">
+          <!-- Mobile Extra Tools -->
+          <details class="stage-card mobile-only" id="mobileToolsCard">
+            <summary class="stage-summary">
+              <span class="stage-title">
+                <span class="stage-num">IO</span>
+                <span>PASTE &amp; EXPORT TOOLS</span>
+              </span>
+            </summary>
+            <div class="stage-body">
+              <div class="mobile-tools-grid">
+                <button id="mPaste" type="button" class="btn">PASTE</button>
+                <button id="mCopyImg" type="button" class="btn" disabled>COPY PNG</button>
+                <button id="mDownloadJpg" type="button" class="btn" disabled>SAVE JPG</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- Presets -->
+          <section class="panel-block">
+            <div class="block-head">
+              <h2>░ PRESETS</h2>
+              <button id="btnResetAll" type="button" class="link-btn">[RESET]</button>
+            </div>
+            <div class="preset-grid" id="presetGrid"></div>
+          </section>
+
+          <!-- Control Mode + Seed -->
+          <section class="panel-block">
+            <div class="segmented" role="radiogroup" aria-label="Channel offset mode">
+              <button type="button" class="seg-btn active" data-mode="auto" aria-checked="true">AUTO (SEED)</button>
+              <button type="button" class="seg-btn" data-mode="manual" aria-checked="false">MANUAL PX</button>
+            </div>
+
+            <div class="seed-row">
+              <label for="seedInput">SEED#</label>
+              <div class="seed-controls">
+                <input id="seedInput" type="number" inputmode="numeric" min="1" max="5000000" value="42109" class="mono-input" />
+                <button id="btnSeedInline" type="button" class="btn btn-xs" title="Roll new seed">ROLL</button>
+              </div>
+            </div>
+
+            <!-- Optional Simplified Block Scrambler -->
+            <details class="stage-card" id="cardBlockify">
+              <summary class="stage-summary">
+                <span class="stage-title">
+                  <span class="stage-num">BX</span>
+                  <span>BLOCKIFY</span>
+                </span>
+                <label class="bit-toggle" onclick="event.stopPropagation()">
+                  <input id="blockify" type="checkbox" aria-label="Enable Blockify tile scrambler" />
+                  <span class="bit-box"></span>
+                </label>
+              </summary>
+              <div class="stage-body">
+                <div class="slider-row">
+                  <div class="slider-head"><label for="blockifyGrid">GRID SIZE</label><output id="blockifyGridOut">8×8</output></div>
+                  <input id="blockifyGrid" type="range" min="2" max="24" step="1" value="8" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><label for="blockifyChaos">CHAOS</label><output id="blockifyChaosOut">65%</output></div>
+                  <input id="blockifyChaos" type="range" min="0" max="100" step="1" value="65" />
+                </div>
+              </div>
+            </details>
+
+            <button id="btnRollIntoSliders" type="button" class="btn btn-full btn-dither" hidden>
+              ▓▓ ROLL RANDOM OFFSETS INTO SLIDERS ▓▓
+            </button>
+          </section>
+
+          <!-- Stage 1: RGB -->
+          <details class="stage-card" id="cardRgb" open>
+            <summary class="stage-summary">
+              <span class="stage-title">
+                <span class="stage-num">01</span>
+                <span>RGB WRAP PASS</span>
+              </span>
+              <label class="bit-toggle" onclick="event.stopPropagation()">
+                <input id="rgbPass" type="checkbox" checked aria-label="Enable RGB Wrap Pass" />
+                <span class="bit-box"></span>
+              </label>
+            </summary>
+            <div class="stage-body" id="bodyRgb">
+              <div class="auto-only">
+                <div class="slider-row">
+                  <div class="slider-head"><label for="rgbShift">RGB WRAP RANGE</label><output id="rgbShiftOut">18%</output></div>
+                  <input id="rgbShift" type="range" min="0" max="50" step="1" value="18" />
+                </div>
+              </div>
+              <div class="manual-only" hidden>
+                <div id="manualRgbChannels" class="channel-list"></div>
+                <div class="slider-row">
+                  <div class="slider-head"><label for="hueShift1Manual">HUE SHIFT #1</label><output id="hueShift1ManualOut">0°</output></div>
+                  <input id="hueShift1Manual" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Stage 2: CMYK -->
+          <details class="stage-card" id="cardCmyk" open>
+            <summary class="stage-summary">
+              <span class="stage-title">
+                <span class="stage-num">02</span>
+                <span>CMYK PLATE PASS</span>
+              </span>
+              <label class="bit-toggle" onclick="event.stopPropagation()">
+                <input id="cmykPass" type="checkbox" checked aria-label="Enable CMYK Plate Pass" />
+                <span class="bit-box"></span>
+              </label>
+            </summary>
+            <div class="stage-body" id="bodyCmyk">
+              <label class="check-row check-highlight">
+                <input id="deleteBlack" type="checkbox" checked />
+                <span>DELETE BLACK (DROP K PLATE)</span>
+              </label>
+              <div class="slider-row" id="blackStrengthRow" hidden>
+                <div class="slider-head"><label for="blackStrength">BLACK (K) INK</label><output id="blackStrengthOut">100%</output></div>
+                <input id="blackStrength" type="range" min="0" max="150" step="1" value="100" />
+              </div>
+
+              <div class="auto-only">
+                <div class="slider-row">
+                  <div class="slider-head"><label for="cmykShift">CMYK WRAP RANGE</label><output id="cmykShiftOut">20%</output></div>
+                  <input id="cmykShift" type="range" min="0" max="50" step="1" value="20" />
+                </div>
+              </div>
+              <div class="manual-only" hidden>
+                <div id="manualCmykChannels" class="channel-list"></div>
+                <div class="slider-row">
+                  <div class="slider-head"><label for="hueShift2Manual">HUE SHIFT #2</label><output id="hueShift2ManualOut">0°</output></div>
+                  <input id="hueShift2Manual" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Stage 3: Return to RGB -->
+          <details class="stage-card" id="cardRgb2">
+            <summary class="stage-summary">
+              <span class="stage-title">
+                <span class="stage-num">03</span>
+                <span>RETURN-TO-RGB PASS</span>
+              </span>
+              <label class="bit-toggle" onclick="event.stopPropagation()">
+                <input id="rgb2Pass" type="checkbox" checked aria-label="Enable Return-to-RGB Pass" />
+                <span class="bit-box"></span>
+              </label>
+            </summary>
+            <div class="stage-body" id="bodyRgb2">
+              <div class="auto-only">
+                <div class="slider-row">
+                  <div class="slider-head"><label for="rgb2Shift">RGB #2 WRAP RANGE</label><output id="rgb2ShiftOut">12%</output></div>
+                  <input id="rgb2Shift" type="range" min="0" max="50" step="1" value="12" />
+                </div>
+              </div>
+              <div class="manual-only" hidden>
+                <div id="manualRgb2Channels" class="channel-list"></div>
+                <div class="slider-row">
+                  <div class="slider-head"><label for="hueShift3Manual">HUE SHIFT #3</label><output id="hueShift3ManualOut">0°</output></div>
+                  <input id="hueShift3Manual" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Auto Transforms & Hue -->
+          <details class="stage-card auto-only" open>
+            <summary class="stage-summary">
+              <span class="stage-title">
+                <span class="stage-num">FX</span>
+                <span>TRANSFORMS &amp; HUE</span>
+              </span>
+            </summary>
+            <div class="stage-body">
+              <div class="slider-row">
+                <div class="slider-head"><label for="rotate180Chance">180° / FLIP CHANCE</label><output id="rotate180ChanceOut">25%</output></div>
+                <input id="rotate180Chance" type="range" min="0" max="100" step="1" value="25" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><label for="flipColorChance">FLIP COLOR (INVERT)</label><output id="flipColorChanceOut">15%</output></div>
+                <input id="flipColorChance" type="range" min="0" max="100" step="1" value="15" />
+              </div>
+              <label class="check-row">
+                <input id="randomHue" type="checkbox" checked />
+                <span>RANDOM MID-PASS HUE</span>
+              </label>
+              <div id="hueJitterRow" class="slider-row">
+                <div class="slider-head"><label for="hueJitter">HUE JITTER RANGE</label><output id="hueJitterOut">±45°</output></div>
+                <input id="hueJitter" type="range" min="0" max="180" step="1" value="45" />
+              </div>
+              <div id="fixedHueRows" hidden>
+                <div class="slider-row">
+                  <div class="slider-head"><label for="hueShift1">HUE #1 (AFTER RGB)</label><output id="hueShift1Out">0°</output></div>
+                  <input id="hueShift1" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><label for="hueShift2">HUE #2 (AFTER CMYK)</label><output id="hueShift2Out">0°</output></div>
+                  <input id="hueShift2" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-head"><label for="hueShift3">HUE #3 (FINAL)</label><output id="hueShift3Out">0°</output></div>
+                  <input id="hueShift3" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Compact Shortcut Legend (desktop) -->
+          <footer class="kbd-legend desktop-only" aria-label="Keyboard shortcuts">
+            <span><kbd>R</kbd> SEED</span>
+            <span><kbd>P</kbd> PARAMS</span>
+            <span><kbd>B</kbd> BOTH</span>
+            <span><kbd>⌘V</kbd> PASTE</span>
+            <span>DBL-CLICK SLIDER = 0</span>
+          </footer>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../core/channel-shifter.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/drift.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
