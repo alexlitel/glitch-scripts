@@ -51,7 +51,7 @@ node cli/app.js --pipeline="pixelsort|rgbsplit|databend" --file=demo.jpg --seed=
 ```
 
 ### 3. Standalone Channel Shifter Web Studio (Zero Build Step, Zero npm Packages)
-A dedicated, 100% client-side Ditherpunk HTML5 Canvas web app for full-image **Channel Shifter** (including **AUTO** drift animation mode with fullscreen **FIT / FILL** framing and toggleable onscreen controls) lives in `web/`. It shares the pixel kernel with the CLI via `core/channel-shifter.js` and deploys automatically to GitHub Pages via `.github/workflows/deploy-pages.yml`:
+A dedicated, 100% client-side HTML5 Canvas web app for full-image **Channel Shifter** (including **AUTO** drift animation mode with fullscreen **FIT / FILL** framing and toggleable onscreen controls) lives in `web/`. It shares the pixel kernel with the CLI via `core/channel-shifter.js` and deploys automatically to GitHub Pages via `.github/workflows/deploy-pages.yml`:
 
 ```bash
 open ./web/index.html

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CHANNEL SHIFTER // DITHERPUNK 1-BIT STUDIO CSS
+   CHANNEL SHIFTER // 1-BIT STUDIO CSS
    Respects system prefers-color-scheme (Paper light / CRT dark) automatically,
    with manual 1-bit invert override. Built for both desktop and thumb-first phone UX.
    ========================================================================== */
@@ -645,7 +645,7 @@ summary:focus-visible,
   background: var(--paper);
 }
 
-/* Ditherpunk Sliders */
+/* 1-Bit Sliders */
 .slider-row { display: flex; flex-direction: column; gap: 5px; }
 .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; }
 .slider-head label { font-weight: 700; letter-spacing: 0.03em; }
