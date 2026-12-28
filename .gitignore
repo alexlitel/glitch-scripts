@@ -5,3 +5,5 @@ output/
 GlitchLab.app/
 _site/
 .DS_Store
+docs/handoff.md
+
