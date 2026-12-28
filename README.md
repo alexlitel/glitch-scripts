@@ -29,7 +29,7 @@ To rebuild `GlitchLab.app` after editing any Swift source in `macos/Sources/`:
 - `⌘⇧S` — Export As… (PNG or JPEG)
 
 ### 2. Unified Node.js CLI
-List all 12 effects:
+List all 13 effects:
 ```bash
 node cli/app.js --list
 ```
@@ -87,7 +87,7 @@ open ./web/index.html
 ```
 photothing2/
 ├── .github/workflows/
-│   ├── deploy-pages.yml    # Deploys web/ + core/ to GitHub Pages on push to master
+│   ├── deploy-pages.yml    # Deploys web/ + core/ to GitHub Pages on push to main
 │   └── release-macos.yml   # Builds & zips GlitchLab.app for GitHub Releases on v* tags
 ├── core/
 │   └── channel-shifter.js  # Shared zero-dependency pixel kernel (Node + Browser)
