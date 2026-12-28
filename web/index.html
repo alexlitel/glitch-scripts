@@ -18,7 +18,7 @@
       <div class="toolbar-group toolbar-source">
         <input id="fileInput" type="file" accept="image/*" hidden />
         <button id="btnUpload" type="button" class="btn">LOAD</button>
-        <button id="btnPaste" type="button" class="btn desktop-tool" title="Paste image from clipboard (⌘V)">PASTE</button>
+        <button id="btnPaste" type="button" class="btn" title="Paste image from clipboard (⌘V)">PASTE</button>
         <button id="btnAutoMode" type="button" class="btn" aria-pressed="false" title="Toggle Auto Drift animation mode (A)">AUTO</button>
       </div>
 
@@ -30,9 +30,7 @@
 
       <div class="toolbar-group toolbar-right">
         <button id="btnTheme" type="button" class="btn" aria-pressed="false" title="Switch 1-Bit Paper / 1-Bit CRT (follows system by default)">CRT</button>
-        <button id="btnCopyImg" type="button" class="btn desktop-tool" disabled title="Copy full-resolution PNG to clipboard">COPY</button>
-        <button id="btnDownloadJpg" type="button" class="btn desktop-tool" disabled title="Export full-resolution JPEG">JPG</button>
-        <button id="btnDownloadPng" type="button" class="btn btn-ink" disabled title="Export full-resolution PNG">PNG</button>
+        <button id="btnSave" type="button" class="btn btn-ink" disabled title="Save or share full-resolution PNG">SAVE</button>
       </div>
     </header>
 
@@ -137,23 +135,6 @@
       <!-- Right / Bottom Control Console -->
       <aside class="inspector" id="inspectorPanel" aria-label="Channel Shifter controls">
         <div class="inspector-scroll">
-          <!-- Mobile Extra Tools -->
-          <details class="stage-card mobile-only" id="mobileToolsCard">
-            <summary class="stage-summary">
-              <span class="stage-title">
-                <span class="stage-num">IO</span>
-                <span>PASTE &amp; EXPORT TOOLS</span>
-              </span>
-            </summary>
-            <div class="stage-body">
-              <div class="mobile-tools-grid">
-                <button id="mPaste" type="button" class="btn">PASTE</button>
-                <button id="mCopyImg" type="button" class="btn" disabled>COPY PNG</button>
-                <button id="mDownloadJpg" type="button" class="btn" disabled>SAVE JPG</button>
-              </div>
-            </div>
-          </details>
-
           <!-- Presets -->
           <section class="panel-block">
             <div class="block-head">

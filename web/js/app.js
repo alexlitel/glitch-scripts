@@ -87,11 +87,7 @@ function showToast(msg) {
 
 function syncImageReadyButtons() {
   const hasImg = Boolean(fullSourceCanvas);
-  $('btnCopyImg').disabled = !hasImg;
-  $('btnDownloadJpg').disabled = !hasImg;
-  $('btnDownloadPng').disabled = !hasImg;
-  $('mCopyImg').disabled = !hasImg;
-  $('mDownloadJpg').disabled = !hasImg;
+  $('btnSave').disabled = !hasImg;
   $('emptyDropBtn').hidden = hasImg;
   $('canvasFrame').hidden = !hasImg;
 }
@@ -567,46 +563,47 @@ async function pasteFromClipboard() {
   }
 }
 
-function downloadCanvas(mime, ext) {
-  if (!fullSourceCanvas) return;
-  showToast(`RENDERING FULL-RES ${ext.toUpperCase()}...`);
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      const full = renderFullResCanvas();
-      const fw = full.width, fh = full.height;
-      full.toBlob((blob) => {
-        full.width = 0; full.height = 0;
-        if (!blob) { showToast('EXPORT FAILED'); return; }
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `channel-shifter_s${state.seed}.${ext}`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        showToast(`EXPORTED ${fw}×${fh} ${ext.toUpperCase()}`);
-      }, mime, 0.95);
-    }, 16);
-  });
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-function copyOutputPng() {
+function savePng() {
   if (!fullSourceCanvas) return;
-  showToast('RENDERING FULL-RES PNG...');
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      const full = renderFullResCanvas();
-      const fw = full.width, fh = full.height;
-      full.toBlob(async (blob) => {
-        full.width = 0; full.height = 0;
-        if (!blob) { showToast('COPY FAILED'); return; }
+  showToast('SAVING FULL-RES PNG...');
+  const full = renderFullResCanvas();
+  const fw = full.width, fh = full.height;
+  const filename = `channel-shifter_s${state.seed}.png`;
+  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+  full.toBlob(async (blob) => {
+    full.width = 0; full.height = 0;
+    if (!blob) { showToast('SAVE FAILED'); return; }
+
+    if (isTouchDevice && navigator.canShare) {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
         try {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          showToast(`COPIED ${fw}×${fh} PNG`);
-        } catch {
-          showToast('CLIPBOARD REQUIRES HTTPS/LOCALHOST');
+          await navigator.share({ files: [file], title: 'Channel Shifter' });
+          showToast(`SHARED ${fw}×${fh} PNG`);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
         }
-      }, 'image/png');
-    }, 16);
-  });
+      }
+    }
+
+    downloadBlob(blob, filename);
+    showToast(`SAVED ${fw}×${fh} PNG`);
+  }, 'image/png');
 }
 
 // ============================================================================
@@ -641,7 +638,6 @@ function init() {
   });
 
   $('btnPaste').addEventListener('click', pasteFromClipboard);
-  $('mPaste').addEventListener('click', pasteFromClipboard);
 
   window.addEventListener('paste', (e) => {
     const item = Array.from(e.clipboardData?.items || []).find((i) => i.type.startsWith('image/'));
@@ -792,11 +788,7 @@ function init() {
     applyZoom();
   });
 
-  $('btnDownloadPng').addEventListener('click', () => downloadCanvas('image/png', 'png'));
-  $('btnDownloadJpg').addEventListener('click', () => downloadCanvas('image/jpeg', 'jpg'));
-  $('mDownloadJpg').addEventListener('click', () => downloadCanvas('image/jpeg', 'jpg'));
-  $('btnCopyImg').addEventListener('click', copyOutputPng);
-  $('mCopyImg').addEventListener('click', copyOutputPng);
+  $('btnSave').addEventListener('click', savePng);
 
   // Auto Drift controls
   $('btnAutoMode').addEventListener('click', () => drift.toggle());
